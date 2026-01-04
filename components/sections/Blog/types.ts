@@ -1,0 +1,12 @@
+export interface BlogPost {
+  id: number;
+  title: string;
+  excerpt: string;
+  image: string;
+  date: string;
+  author: string;
+  category: string;
+  readTime: string;
+  content?: string;
+  slug: string;
+}
