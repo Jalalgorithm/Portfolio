@@ -12,7 +12,7 @@ const About: React.FC = () => {
             <div className="image-frame">
               <div className="image-border"></div>
               <img 
-                src="public\img\IMG_E21211.jpg" 
+                src="/img/IMG_E21211.jpg" 
                 alt="Babajide Fagoroye" 
                 className="about-image"
               />
