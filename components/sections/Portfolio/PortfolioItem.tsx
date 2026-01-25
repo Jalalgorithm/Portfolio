@@ -1,31 +1,18 @@
+// PortfolioItem.tsx
 import React, { useState, useRef } from 'react';
-import { PortfolioItem as PortfolioItemType } from './types';
+import { Project } from '../../../src/types/types';
 import './Portfolio.css';
 
 interface PortfolioItemProps {
-  item: PortfolioItemType;
+  item: Project;
+  onViewDetails: () => void;
 }
 
-const PortfolioItem: React.FC<PortfolioItemProps> = ({ item }) => {
+const PortfolioItem: React.FC<PortfolioItemProps> = ({ item, onViewDetails }) => {
   const [isHovered, setIsHovered] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
-
-  // Get category label
-  const getCategoryLabel = (category: string) => {
-    switch (category) {
-      case 'visualization':
-        return 'Visualization';
-      case 'machine-learning':
-        return 'Machine Learning';
-      case 'deep-learning':
-        return 'Deep Learning';
-      default:
-        return category;
-    }
-  };
 
   const handleMouseEnter = () => {
     setIsHovered(true);
@@ -41,30 +28,35 @@ const PortfolioItem: React.FC<PortfolioItemProps> = ({ item }) => {
 
   const handleImageError = () => {
     setImageError(true);
-    setImageLoaded(true); // Mark as loaded even if error
+    setImageLoaded(true);
   };
 
-  const handleViewDetails = (e: React.MouseEvent) => {
+  const handleLinkClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setShowDetails(!showDetails);
+    if (item.project_url) {
+      window.open(item.project_url, '_blank');
+    }
   };
 
-  const handleQuickView = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    console.log('Quick view:', item.title);
-  };
-
-  // Get fallback image URL
   const getFallbackImage = () => {
-    // You can use different placeholder images based on category
     const categoryColors: Record<string, string> = {
-      'visualization': '4CAF50',
-      'machine-learning': '2196F3',
-      'deep-learning': '9C27B0'
+      'web': '2196F3',
+      'mobile': '4CAF50',
+      'data-science': 'FF9800',
+      'machine-learning': '9C27B0',
+      'default': '666666'
     };
     
-    const color = categoryColors[item.category] || '666666';
+    const color = categoryColors[item.project_type] || categoryColors.default;
     return `https://via.placeholder.com/400x300/${color}/FFFFFF?text=${encodeURIComponent(item.title)}`;
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'short' 
+    });
   };
 
   return (
@@ -72,14 +64,14 @@ const PortfolioItem: React.FC<PortfolioItemProps> = ({ item }) => {
       className={`portfolio-item ${isHovered ? 'hovered' : ''}`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      data-category={item.category}
+      data-category={item.project_type}
     >
       {/* Image Container */}
       <div className="item-image">
         {!imageError ? (
           <img 
             ref={imgRef}
-            src={item.image} 
+            src={item.featured_image_url} 
             alt={item.title} 
             className={`portfolio-img ${imageLoaded ? 'loaded' : 'loading'}`}
             onLoad={handleImageLoad}
@@ -105,39 +97,54 @@ const PortfolioItem: React.FC<PortfolioItemProps> = ({ item }) => {
         <div className="image-overlay">
           <div className="overlay-content">
             <span className="item-category">
-              {getCategoryLabel(item.category)}
+              {item.project_type}
             </span>
             <h3 className="item-title">{item.title}</h3>
             
             {/* Action Buttons */}
             <div className="action-buttons">
               <button 
-                className="action-btn quick-view-btn"
-                onClick={handleQuickView}
-                aria-label="Quick view"
+                className="action-btn details-btn"
+                onClick={onViewDetails}
+                aria-label="View details"
               >
                 <i className="bi bi-eye"></i>
               </button>
-              <button 
-                className="action-btn details-btn"
-                onClick={handleViewDetails}
-                aria-label="View details"
-              >
-                <i className="bi bi-plus"></i>
-              </button>
-              <button 
-                className="action-btn link-btn"
-                onClick={() => window.open(item.details?.url || '#', '_blank')}
-                aria-label="Open project"
-              >
-                <i className="bi bi-link"></i>
-              </button>
+              {item.project_url && (
+                <button 
+                  className="action-btn link-btn"
+                  onClick={handleLinkClick}
+                  aria-label="Open project"
+                >
+                  <i className="bi bi-link"></i>
+                </button>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Rest of the component remains the same... */}
+      {/* Item Info */}
+      <div className="item-info">
+        <h3 className="item-title-small">{item.title}</h3>
+        <div className="item-meta">
+          <span className="item-category-small">{item.project_type}</span>
+          <span className="item-date">{formatDate(item.completion_date)}</span>
+        </div>
+        <p className="item-description-small">
+          {item.description.length > 100 
+            ? `${item.description.substring(0, 100)}...` 
+            : item.description}
+        </p>
+        <div className="tech-tags">
+          {item.technologies_list.slice(0, 3).map((tech, index) => (
+            <span key={index} className="tech-tag">{tech}</span>
+          ))}
+          {item.technologies_list.length > 3 && (
+            <span className="tech-tag">+{item.technologies_list.length - 3}</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

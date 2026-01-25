@@ -18,7 +18,7 @@ const Footer: React.FC = () => {
               </li>
               <li>
                 <a href="https://www.twitter.com/phagoroye" target="_blank" rel="noopener noreferrer">
-                  <i className="bi bi-twitter"></i>
+                  <i className="bi bi-x-lg"></i>
                 </a>
               </li>
               <li>

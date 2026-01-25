@@ -4,6 +4,7 @@ import About from '../../components/sections/About/About';
 import ServicesEnhanced from '../../components/sections/Services/Services';
 import Portfolio from '../../components/sections/Portfolio/Portfolio';
 import Blog from '../../components/sections/Blog/Blog';
+import Contact from '../../components/sections/Contact/Contact';
 
 export const Home: React.FC = () => {
   return (
@@ -13,6 +14,7 @@ export const Home: React.FC = () => {
       <ServicesEnhanced/>
       <Portfolio/>
       <Blog/>
+      <Contact/>
     </>
   );
 };

@@ -19,10 +19,10 @@ const SocialIcons: React.FC<SocialIconsProps> = ({ className = '' }) => {
       iconClass: 'bi bi-facebook' 
     },
     { 
-      name: 'Twitter', 
-      url: 'https://www.twitter.com/phagoroye', 
-      iconClass: 'bi bi-twitter' 
-    },
+  name: 'X', 
+  url: 'https://www.x.com/phagoroye', 
+  iconClass: 'bi bi-x-lg' 
+},
     { 
       name: 'Instagram', 
       url: 'https://www.instagram.com/phaggy_babs/', 

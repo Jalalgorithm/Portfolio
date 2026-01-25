@@ -842,3 +842,138 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
+
+/* Updated Category Filter Styles */
+.blog-filters {
+  margin-bottom: var(--spacing-2xl);
+  width: 100%;
+}
+
+.filters-scroll {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) 0;
+  min-width: min-content;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  transition: all var(--transition-normal);
+}
+
+/* For 2 or fewer categories */
+.filters-scroll[style*="justify-content: center"] {
+  justify-content: center !important;
+}
+
+/* For 5 or more categories - wrap and center */
+.filters-scroll[style*="flex-wrap: wrap"] {
+  justify-content: center;
+  flex-wrap: wrap !important;
+}
+
+/* Ensure buttons have consistent width when wrapped */
+.category-btn {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--border-radius-full);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-normal);
+  flex-shrink: 0;
+  min-width: fit-content;
+}
+
+/* Updated Small View All Link */
+.view-all-link-wrapper {
+  text-align: right;
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.view-all-link-small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  transition: all var(--transition-normal);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-sm);
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.view-all-link-small:hover {
+  color: var(--color-primary);
+  gap: var(--spacing-sm);
+  background-color: rgba(24, 210, 110, 0.05);
+}
+
+.view-all-link-small i {
+  font-size: 0.75rem;
+  transition: transform var(--transition-normal);
+}
+
+.view-all-link-small:hover i {
+  transform: translateX(3px);
+}
+
+/* Remove or hide the old View All section */
+.view-all-link {
+  display: none;
+}
+
+/* Responsive adjustments for categories */
+@media (max-width: 768px) {
+  .blog-filters {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .filters-scroll {
+    padding: var(--spacing-xs) 0;
+    justify-content: flex-start;
+    flex-wrap: nowrap !important;
+  }
+  
+  .category-btn {
+    padding: var(--spacing-xs) var(--spacing-md);
+    font-size: var(--font-size-xs);
+  }
+  
+  /* Hide scrollbar on mobile */
+  .blog-filters::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .blog-filters {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media (min-width: 769px) {
+  .blog-filters {
+    overflow-x: visible;
+  }
+  
+  .filters-scroll {
+    overflow-x: visible;
+  }
+}
+
+/* For very small screens */
+@media (max-width: 480px) {
+  .view-all-link-wrapper {
+    text-align: center;
+  }
+}

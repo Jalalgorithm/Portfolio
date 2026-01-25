@@ -1,35 +1,105 @@
+// Portfolio.tsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PortfolioItem from './PortfolioItem';
-import { PortfolioFilter } from './types';
-import { portfolioData, portfolioFilters } from './data';
+import { PortfolioFilter, PortfolioFilterItem, Project } from '../../../src/types/types';
+import { fetchProjects } from '../../api/portfolio';
 import './Portfolio.css';
+
+const portfolioFilters: PortfolioFilterItem[] = [
+  { id: 'all', label: 'All Projects' },
+  { id: 'web', label: 'Web Development' },
+  { id: 'mobile', label: 'Mobile Apps' },
+  { id: 'data-science', label: 'Data Science' },
+  { id: 'machine-learning', label: 'Machine Learning' },
+];
 
 const Portfolio: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<PortfolioFilter>('all');
-  const [filteredItems, setFilteredItems] = useState(portfolioData);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [animate, setAnimate] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  // Filter portfolio items
+  // Fetch projects from API
   useEffect(() => {
-    setAnimate(true);
-    
+    const loadProjects = async () => {
+      try {
+        setLoading(true);
+        const data = await fetchProjects();
+        setProjects(data.results);
+        setFilteredProjects(data.results);
+      } catch (err) {
+        setError('Failed to load projects. Please try again later.');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProjects();
+  }, []);
+
+  // Filter projects
+  useEffect(() => {
     if (activeFilter === 'all') {
-      setFilteredItems(portfolioData);
+      setFilteredProjects(projects);
     } else {
-      const filtered = portfolioData.filter(
-        item => item.category === activeFilter
+      const filtered = projects.filter(
+        project => project.project_type === activeFilter
       );
-      setFilteredItems(filtered);
+      setFilteredProjects(filtered);
     }
     
-    // Reset animation
+    setAnimate(true);
     const timer = setTimeout(() => setAnimate(false), 500);
     return () => clearTimeout(timer);
-  }, [activeFilter]);
+  }, [activeFilter, projects]);
 
   const handleFilterClick = (filterId: PortfolioFilter) => {
     setActiveFilter(filterId);
   };
+
+  const handleViewProjectDetails = (projectId: string) => {
+    navigate(`/portfolio/${projectId}`);
+  };
+
+  if (loading) {
+    return (
+      <section id="portfolio" className="portfolio section">
+        <div className="container">
+          <div className="loading-state">
+            <div className="loading-spinner"></div>
+            <p>Loading projects...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section id="portfolio" className="portfolio section">
+        <div className="container">
+          <div className="error-state">
+            <div className="error-icon">
+              <i className="bi bi-exclamation-triangle"></i>
+            </div>
+            <h3 className="error-title">Error Loading Projects</h3>
+            <p className="error-text">{error}</p>
+            <button 
+              className="retry-btn"
+              onClick={() => window.location.reload()}
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="portfolio" className="portfolio section">
@@ -38,7 +108,7 @@ const Portfolio: React.FC = () => {
         <div className="section-header">
           <h2 className="section-title">My Portfolio</h2>
           <p className="section-subtitle">
-            Showcasing my data science and visualization projects
+            Showcasing my professional projects and work
           </p>
         </div>
 
@@ -49,7 +119,7 @@ const Portfolio: React.FC = () => {
               <button
                 key={filter.id}
                 className={`filter-btn ${activeFilter === filter.id ? 'active' : ''}`}
-                onClick={() => handleFilterClick(filter.id as PortfolioFilter)}
+                onClick={() => handleFilterClick(filter.id)}
                 data-filter={filter.id}
               >
                 {filter.label}
@@ -60,13 +130,17 @@ const Portfolio: React.FC = () => {
 
         {/* Portfolio Grid */}
         <div className={`portfolio-grid ${animate ? 'animating' : ''}`}>
-          {filteredItems.map((item) => (
-            <PortfolioItem key={item.id} item={item} />
+          {filteredProjects.map((project) => (
+            <PortfolioItem 
+              key={project.id} 
+              item={project}
+              onViewDetails={() => handleViewProjectDetails(project.id)}
+            />
           ))}
         </div>
 
         {/* Empty State */}
-        {filteredItems.length === 0 && (
+        {filteredProjects.length === 0 && (
           <div className="empty-state">
             <div className="empty-icon">
               <i className="bi bi-folder"></i>
@@ -80,16 +154,6 @@ const Portfolio: React.FC = () => {
               onClick={() => setActiveFilter('all')}
             >
               Show All Projects
-            </button>
-          </div>
-        )}
-
-        {/* View More Button */}
-        {filteredItems.length > 0 && (
-          <div className="portfolio-cta">
-            <button className="view-more-btn">
-              View More Projects
-              <i className="bi bi-arrow-right"></i>
             </button>
           </div>
         )}

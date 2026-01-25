@@ -87,7 +87,7 @@
 }
 
 .hero-title span {
-  color: #18d26e;
+  color: rgba(255, 255, 255, 0.9);
   min-height: 1.2em;
   display: inline-block;
 }

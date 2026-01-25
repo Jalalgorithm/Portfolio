@@ -1,27 +1,77 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/layout/Layout';
-import { blogPosts } from '../../components/sections/Blog/data';
+import { blogApi, BlogPost } from '../../components/api/blogApi';
 import './BlogPostPage.css';
 
 const BlogPostPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const [post, setPost] = useState(blogPosts.find(p => p.slug === slug));
-  const [relatedPosts, setRelatedPosts] = useState(blogPosts.filter(p => p.slug !== slug).slice(0, 3));
+  const [post, setPost] = useState<BlogPost | null>(null);
+  const [relatedPosts, setRelatedPosts] = useState<BlogPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!post && blogPosts.length > 0) {
-      navigate('/blog');
-    }
-  }, [post, navigate]);
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        if (!slug) {
+          navigate('/blog');
+          return;
+        }
 
-  if (!post) {
+        // Fetch the post
+        const postData = await blogApi.getPost(slug);
+        setPost(postData);
+
+        // Fetch related posts
+        const categoryId = typeof postData.category === 'string' 
+          ? postData.category 
+          : postData.category.id;
+        
+        const allPosts = await blogApi.getPosts(1, 50);
+        const related = allPosts.results
+          .filter(p => p.id !== postData.id && 
+            (typeof p.category === 'string' ? p.category === categoryId : p.category.id === categoryId))
+          .slice(0, 3);
+        setRelatedPosts(related);
+        
+      } catch (err) {
+        setError('Failed to load the article. Please try again.');
+        console.error('Error fetching post:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [slug, navigate]);
+
+  if (loading) {
     return (
       <Layout>
         <div className="loading-post">
           <div className="loading-spinner"></div>
           <p>Loading article...</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !post) {
+    return (
+      <Layout>
+        <div className="post-error">
+          <i className="bi bi-exclamation-triangle"></i>
+          <h3>{error || 'Article not found'}</h3>
+          <p>The article you're looking for doesn't exist or has been removed.</p>
+          <Link to="/blog" className="back-to-blog-btn">
+            <i className="bi bi-arrow-left"></i>
+            Back to Blog
+          </Link>
         </div>
       </Layout>
     );
@@ -36,29 +86,46 @@ const BlogPostPage: React.FC = () => {
     });
   };
 
-  const getReadingTimeColor = (readTime: string) => {
-    const minutes = parseInt(readTime);
-    if (minutes <= 3) return '#10b981';
-    if (minutes <= 7) return '#f59e0b';
-    return '#ef4444';
+  const calculateReadTime = (content: string) => {
+    const wordsPerMinute = 200;
+    const wordCount = content.split(/\s+/).length;
+    const minutes = Math.ceil(wordCount / wordsPerMinute);
+    return `${minutes} min read`;
   };
 
-  // Simulate blog content
-  const generateContent = () => {
-    const paragraphs = [
-      `This is a detailed article about "${post.title}". Data science and visualization have become increasingly important in today's data-driven world. As businesses collect more data than ever before, the ability to extract meaningful insights has become a critical skill.`,
-      `In this article, we'll explore the key concepts and techniques related to ${post.category}. We'll discuss best practices, common pitfalls, and real-world applications that can help you implement these strategies in your own projects.`,
-      `One of the most important aspects of working with data is understanding how to properly visualize it. Good visualization can make complex data understandable, while poor visualization can obscure important insights.`,
-      `Whether you're a beginner just starting out or an experienced practitioner looking to refine your skills, this article has something for everyone. We'll cover both theoretical foundations and practical implementation details.`,
-      `Remember that the field of data science is constantly evolving. Staying up-to-date with the latest trends and technologies is essential for anyone working in this field. Continuous learning is key to success.`,
-      `In conclusion, ${post.category} represents an exciting opportunity for businesses and individuals alike. By mastering these techniques, you can unlock valuable insights from your data and make better, data-driven decisions.`
-    ];
+  const getCategoryName = () => {
+    if (typeof post.category === 'string') {
+      return 'Uncategorized';
+    }
+    return post.category.name;
+  };
 
-    return paragraphs.map((para, index) => (
-      <p key={index} className="content-paragraph">
-        {para}
-      </p>
-    ));
+  const getAuthorName = () => {
+    if (typeof post.author === 'string') {
+      return post.author.split('@')[0];
+    }
+    return `${post.author.first_name} ${post.author.last_name}`.trim() || post.author.email;
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    // Show toast notification
+    alert('Link copied to clipboard!');
+  };
+
+  const handleShare = (platform: string) => {
+    const url = encodeURIComponent(window.location.href);
+    const title = encodeURIComponent(post.title);
+    
+    const shareUrls = {
+      twitter: `https://twitter.com/intent/tweet?text=${title}&url=${url}`,
+      linkedin: `https://www.linkedin.com/shareArticle?mini=true&url=${url}&title=${title}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+    };
+
+    if (shareUrls[platform as keyof typeof shareUrls]) {
+      window.open(shareUrls[platform as keyof typeof shareUrls], '_blank', 'width=600,height=400');
+    }
   };
 
   return (
@@ -74,13 +141,13 @@ const BlogPostPage: React.FC = () => {
                 <i className="bi bi-chevron-right"></i>
                 <Link to="/blog">Blog</Link>
                 <i className="bi bi-chevron-right"></i>
-                <span>{post.category}</span>
+                <span>{getCategoryName()}</span>
               </nav>
 
               {/* Hero Content */}
               <div className="post-hero-content">
                 <div className="post-header">
-                  <span className="post-category-badge">{post.category}</span>
+                  <span className="post-category-badge">{getCategoryName()}</span>
                   <h1 className="post-title">{post.title}</h1>
                   <p className="post-excerpt">{post.excerpt}</p>
                 </div>
@@ -91,7 +158,7 @@ const BlogPostPage: React.FC = () => {
                       <i className="bi bi-person-circle"></i>
                     </div>
                     <div className="author-details">
-                      <span className="author-name">{post.author}</span>
+                      <span className="author-name">{getAuthorName()}</span>
                       <span className="author-bio">Data Scientist & Analyst</span>
                     </div>
                   </div>
@@ -99,18 +166,15 @@ const BlogPostPage: React.FC = () => {
                   <div className="meta-stats">
                     <div className="meta-stat">
                       <i className="bi bi-calendar"></i>
-                      <span>{formatDate(post.date)}</span>
+                      <span>{formatDate(post.published_at)}</span>
                     </div>
-                    <div 
-                      className="meta-stat"
-                      style={{ color: getReadingTimeColor(post.readTime) }}
-                    >
+                    <div className="meta-stat">
                       <i className="bi bi-clock"></i>
-                      <span>{post.readTime}</span>
+                      <span>{calculateReadTime(post.content)}</span>
                     </div>
                     <div className="meta-stat">
                       <i className="bi bi-eye"></i>
-                      <span>1.2k views</span>
+                      <span>{post.view_count?.toLocaleString()} views</span>
                     </div>
                   </div>
                 </div>
@@ -122,8 +186,8 @@ const BlogPostPage: React.FC = () => {
           <div className="post-featured-image">
             <div className="container">
               <img 
-                src={post.image} 
-                alt={post.title}
+                src={post.featured_image_url} 
+                alt={post.featured_image_alt || post.title}
                 className="featured-image"
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
@@ -139,64 +203,60 @@ const BlogPostPage: React.FC = () => {
               <div className="content-wrapper">
                 {/* Main Content */}
                 <div className="article-content">
-                  {generateContent()}
+                  {/* Render content with proper formatting */}
+                  <div className="content-paragraphs">
+                    {post.content.split('\n\n').map((paragraph, index) => (
+                      paragraph.trim() && (
+                        <p key={index} className="content-paragraph">
+                          {paragraph}
+                        </p>
+                      )
+                    ))}
+                  </div>
 
-                  {/* Code Block Example */}
-                  <div className="code-block">
-                    <div className="code-header">
-                      <span className="code-language">Python</span>
-                      <button className="copy-code-btn">
-                        <i className="bi bi-clipboard"></i>
-                        Copy
-                      </button>
+                  {/* Tags */}
+                  {post.tags && post.tags.length > 0 && (
+                    <div className="post-tags">
+                      <h4>Tags</h4>
+                      <div className="tags-list">
+                        {post.tags.map((tag, index) => (
+                          <span key={index} className="tag">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <pre className="code-content">
-{`import pandas as pd
-import matplotlib.pyplot as plt
-
-# Load your data
-data = pd.read_csv('your_data.csv')
-
-# Create visualization
-plt.figure(figsize=(10, 6))
-plt.plot(data['date'], data['value'])
-plt.title('Data Visualization Example')
-plt.xlabel('Date')
-plt.ylabel('Value')
-plt.grid(True)
-plt.show()`}
-                    </pre>
-                  </div>
-
-                  {/* Key Takeaways */}
-                  <div className="key-takeaways">
-                    <h3>Key Takeaways</h3>
-                    <ul>
-                      <li>Understanding data visualization principles is crucial</li>
-                      <li>Choose the right chart type for your data</li>
-                      <li>Keep visualizations simple and clear</li>
-                      <li>Always consider your audience</li>
-                      <li>Test your visualizations with real users</li>
-                    </ul>
-                  </div>
+                  )}
 
                   {/* Share Section */}
                   <div className="share-section">
                     <h4>Share this article</h4>
                     <div className="share-buttons">
-                      <button className="share-btn twitter">
+                      <button 
+                        className="share-btn twitter"
+                        onClick={() => handleShare('twitter')}
+                      >
                         <i className="bi bi-twitter"></i>
                         Twitter
                       </button>
-                      <button className="share-btn linkedin">
+                      <button 
+                        className="share-btn linkedin"
+                        onClick={() => handleShare('linkedin')}
+                      >
                         <i className="bi bi-linkedin"></i>
                         LinkedIn
                       </button>
-                      <button className="share-btn facebook">
+                      <button 
+                        className="share-btn facebook"
+                        onClick={() => handleShare('facebook')}
+                      >
                         <i className="bi bi-facebook"></i>
                         Facebook
                       </button>
-                      <button className="share-btn copy-link">
+                      <button 
+                        className="share-btn copy-link"
+                        onClick={handleCopyLink}
+                      >
                         <i className="bi bi-link-45deg"></i>
                         Copy Link
                       </button>
@@ -209,9 +269,7 @@ plt.show()`}
                   <h3>Table of Contents</h3>
                   <nav className="toc-nav">
                     <a href="#introduction" className="toc-link">Introduction</a>
-                    <a href="#principles" className="toc-link">Key Principles</a>
-                    <a href="#implementation" className="toc-link">Implementation</a>
-                    <a href="#best-practices" className="toc-link">Best Practices</a>
+                    <a href="#content" className="toc-link">Main Content</a>
                     <a href="#conclusion" className="toc-link">Conclusion</a>
                   </nav>
 
@@ -237,107 +295,77 @@ plt.show()`}
         </article>
 
         {/* Related Posts */}
-        <section className="related-posts">
-          <div className="container">
-            <div className="related-header">
-              <h2>Related Articles</h2>
-              <Link to="/blog" className="view-all-link">
-                View All Articles
-                <i className="bi bi-arrow-right"></i>
-              </Link>
-            </div>
-
-            <div className="related-grid">
-              {relatedPosts.map((relatedPost) => (
-                <Link key={relatedPost.id} to={`/blog/${relatedPost.slug}`} className="related-card">
-                  <div className="related-image">
-                    <img 
-                      src={relatedPost.image} 
-                      alt={relatedPost.title}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = `https://via.placeholder.com/400x250/2196F3/FFFFFF?text=${encodeURIComponent(relatedPost.title.substring(0, 20))}`;
-                      }}
-                    />
-                  </div>
-                  <div className="related-content">
-                    <span className="related-category">{relatedPost.category}</span>
-                    <h3 className="related-title">{relatedPost.title}</h3>
-                    <p className="related-excerpt">{relatedPost.excerpt}</p>
-                    <div className="related-meta">
-                      <span className="related-date">{formatDate(relatedPost.date)}</span>
-                      <span className="related-read-time">{relatedPost.readTime}</span>
-                    </div>
-                  </div>
+        {relatedPosts.length > 0 && (
+          <section className="related-posts">
+            <div className="container">
+              <div className="related-header">
+                <h2>Related Articles</h2>
+                <Link to="/blog" className="view-all-link">
+                  View All Articles
+                  <i className="bi bi-arrow-right"></i>
                 </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Comments Section */}
-        <section className="comments-section">
-          <div className="container">
-            <h2 className="comments-title">Comments (3)</h2>
-            
-            <div className="comments-list">
-              {/* Comment 1 */}
-              <div className="comment">
-                <div className="comment-avatar">
-                  <i className="bi bi-person-circle"></i>
-                </div>
-                <div className="comment-content">
-                  <div className="comment-header">
-                    <span className="comment-author">John Doe</span>
-                    <span className="comment-date">2 days ago</span>
-                  </div>
-                  <p className="comment-text">
-                    Great article! The points about data visualization are spot on. 
-                    I've been using similar techniques in my work and they've really helped.
-                  </p>
-                  <button className="comment-reply">Reply</button>
-                </div>
               </div>
 
-              {/* Comment 2 */}
-              <div className="comment">
-                <div className="comment-avatar">
-                  <i className="bi bi-person-circle"></i>
-                </div>
-                <div className="comment-content">
-                  <div className="comment-header">
-                    <span className="comment-author">Jane Smith</span>
-                    <span className="comment-date">1 week ago</span>
-                  </div>
-                  <p className="comment-text">
-                    Could you elaborate more on the implementation section? 
-                    Some code examples would be really helpful for beginners.
-                  </p>
-                  <button className="comment-reply">Reply</button>
-                </div>
-              </div>
-
-              {/* Comment Form */}
-              <div className="comment-form">
-                <h3>Leave a Comment</h3>
-                <form>
-                  <div className="form-row">
-                    <input type="text" placeholder="Your Name" className="form-input" />
-                    <input type="email" placeholder="Your Email" className="form-input" />
-                  </div>
-                  <textarea 
-                    placeholder="Your Comment" 
-                    rows={4} 
-                    className="form-textarea"
-                  ></textarea>
-                  <button type="submit" className="submit-comment-btn">
-                    Post Comment
-                  </button>
-                </form>
+              <div className="related-grid">
+                {relatedPosts.map((relatedPost) => (
+                  <Link key={relatedPost.id} to={`/blog/${relatedPost.slug}`} className="related-card">
+                    <div className="related-image">
+                      <img 
+                        src={relatedPost.featured_image_url} 
+                        alt={relatedPost.title}
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.src = `https://via.placeholder.com/400x250/2196F3/FFFFFF?text=${encodeURIComponent(relatedPost.title.substring(0, 20))}`;
+                        }}
+                      />
+                    </div>
+                    <div className="related-content">
+                      <span className="related-category">
+                        {typeof relatedPost.category === 'string' ? 'Uncategorized' : relatedPost.category.name}
+                      </span>
+                      <h3 className="related-title">{relatedPost.title}</h3>
+                      <p className="related-excerpt">{relatedPost.excerpt}</p>
+                      <div className="related-meta">
+                        <span className="related-date">{formatDate(relatedPost.published_at)}</span>
+                        <span className="related-read-time">{calculateReadTime(relatedPost.content)}</span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
+
+        {/* Comments Section - Optional, can be removed if not needed */}
+        {post.allow_comments && (
+          <section className="comments-section">
+            <div className="container">
+              <h2 className="comments-title">Comments</h2>
+              
+              <div className="comments-list">
+                {/* Comment form */}
+                <div className="comment-form">
+                  <h3>Leave a Comment</h3>
+                  <form>
+                    <div className="form-row">
+                      <input type="text" placeholder="Your Name" className="form-input" />
+                      <input type="email" placeholder="Your Email" className="form-input" />
+                    </div>
+                    <textarea 
+                      placeholder="Your Comment" 
+                      rows={4} 
+                      className="form-textarea"
+                    ></textarea>
+                    <button type="submit" className="submit-comment-btn">
+                      Post Comment
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
     </Layout>
   );
