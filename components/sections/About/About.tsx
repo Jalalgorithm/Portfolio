@@ -1,6 +1,7 @@
 import React from 'react';
 import './About.css';
 
+
 const About: React.FC = () => {
   return (
     <section id="about" className="about section">
@@ -11,7 +12,7 @@ const About: React.FC = () => {
             <div className="image-frame">
               <div className="image-border"></div>
               <img 
-                src="src/assets/img/IMG_E21211.jpg" 
+                src="public\img\IMG_E21211.jpg" 
                 alt="Babajide Fagoroye" 
                 className="about-image"
               />

@@ -54,7 +54,7 @@ const Header: React.FC<HeaderProps> = ({ hideOnHero = true }) => {
         <div className="header-content">
           {/* Logo */}
           <div className="logo">
-            <img src="src\assets\img\Babs Logo.png" alt="Babajide Fagoroye" />
+            <img src="public\img\Babs Logo.png" alt="Babajide Fagoroye" />
           </div>
 
           {/* Desktop Navigation */}
